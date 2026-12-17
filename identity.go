@@ -525,18 +525,21 @@ func (id *ID) CaPool() *CaPool {
 //
 // Generating multiple tls.Config's by calling this method will return tls.Config's that are all tied to this ID's
 // Config.
+//
+// The TLS version range, curve preferences, and cipher suites are the process-wide tlz values.
 func (id *ID) ServerTLSConfig() *tls.Config {
 	if id.serverCert == nil {
 		return nil
 	}
 
 	tlsConfig := &tls.Config{
-		GetCertificate: id.GetServerCertificate,
-		RootCAs:        id.ca,
-		ClientAuth:     tls.RequireAnyClientCert,
-		MinVersion:     tlz.GetMinTlsVersion(),
-		MaxVersion:     tlz.GetMaxTlsVersion(),
-		CipherSuites:   tlz.GetCipherSuites(),
+		GetCertificate:   id.GetServerCertificate,
+		RootCAs:          id.ca,
+		ClientAuth:       tls.RequireAnyClientCert,
+		MinVersion:       tlz.GetMinTlsVersion(),
+		MaxVersion:       tlz.GetMaxTlsVersion(),
+		CurvePreferences: tlz.GetCurvePreferences(),
+		CipherSuites:     tlz.GetCipherSuites(),
 	}
 
 	//for servers, CAs can be updated for new connections by intercepting
@@ -554,6 +557,9 @@ func (id *ID) ServerTLSConfig() *tls.Config {
 //
 // Generating multiple tls.Config's by calling this method will return tls.Config's that are all tied to this ID's
 // Config and client certificates.
+//
+// The TLS version range, curve preferences, and cipher suites are the process-wide tlz values. An ID with
+// no CA and no client certificate returns nil.
 func (id *ID) ClientTLSConfig() *tls.Config {
 	var tlsConfig *tls.Config = nil
 
@@ -570,6 +576,13 @@ func (id *ID) ClientTLSConfig() *tls.Config {
 		tlsConfig.GetClientCertificate = func(info *tls.CertificateRequestInfo) (*tls.Certificate, error) {
 			return id.GetClientCertificate(tlsConfig, info)
 		}
+	}
+
+	if tlsConfig != nil {
+		tlsConfig.MinVersion = tlz.GetMinTlsVersion()
+		tlsConfig.MaxVersion = tlz.GetMaxTlsVersion()
+		tlsConfig.CurvePreferences = tlz.GetCurvePreferences()
+		tlsConfig.CipherSuites = tlz.GetCipherSuites()
 	}
 
 	return tlsConfig
